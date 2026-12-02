@@ -1,5 +1,8 @@
 
+import os
 from pathlib import Path
+
+from dotenv import load_dotenv
 from pyspark.sql import SparkSession
 from pyspark.sql.functions import (
     col,
@@ -14,15 +17,46 @@ from pyspark.sql.functions import (
 # ==========================================
 
 BASE_DIR = Path(__file__).resolve().parents[1]
+
+# Membaca konfigurasi dari file .env
+load_dotenv(BASE_DIR / ".env")
+
+# PostgreSQL JDBC Driver
 JDBC_JAR = BASE_DIR / "jars" / "postgresql-42.7.15.jar"
 
-DB_URL = "jdbc:postgresql://localhost:5432/food_analytics"
+if not JDBC_JAR.exists():
+    raise FileNotFoundError(
+        f"PostgreSQL JDBC Driver tidak ditemukan: {JDBC_JAR}"
+    )
+
+# Database configuration
+DB_HOST = os.getenv("DB_HOST", "localhost")
+DB_PORT = os.getenv("DB_PORT", "5432")
+DB_NAME = os.getenv("DB_NAME", "food_analytics")
+DB_USER = os.getenv("DB_USER", "postgres")
+DB_PASSWORD = os.getenv("DB_PASSWORD")
+
+if not DB_PASSWORD:
+    raise ValueError(
+        "DB_PASSWORD belum diatur. Periksa file .env."
+    )
+
+DB_URL = (
+    f"jdbc:postgresql://{DB_HOST}:"
+    f"{DB_PORT}/{DB_NAME}"
+)
 
 DB_PROPERTIES = {
-    "user": "postgres",
-    "password": "Ramya_01",
+    "user": DB_USER,
+    "password": DB_PASSWORD,
     "driver": "org.postgresql.Driver"
 }
+
+# Memasukkan JDBC JAR ke classpath driver
+os.environ["PYSPARK_SUBMIT_ARGS"] = (
+    f'--driver-class-path "{JDBC_JAR.resolve()}" pyspark-shell'
+)
+
 
 # ==========================================
 # 2. MEMBUAT SPARK SESSION
@@ -39,6 +73,7 @@ spark.sparkContext.setLogLevel("WARN")
 
 print("\n========== FOOD DEMAND ANALYTICS ==========")
 
+
 # ==========================================
 # 3. FUNGSI MEMBACA POSTGRESQL
 # ==========================================
@@ -50,7 +85,9 @@ def read_table(table_name):
         properties=DB_PROPERTIES
     )
 
+
 try:
+
     # ======================================
     # 4. MEMBACA DATA WAREHOUSE
     # ======================================
@@ -66,6 +103,7 @@ try:
     print("Jumlah dim_week:", dim_week.count())
     print("Jumlah dim_center:", dim_center.count())
     print("Jumlah dim_meal:", dim_meal.count())
+
 
     # ======================================
     # 5. GABUNGKAN DATA
@@ -85,6 +123,7 @@ try:
     print("\n========== DATA GABUNGAN ==========")
     food_data.show(5, truncate=False)
 
+
     # ======================================
     # 6. ANALISIS 1: TOTAL PESANAN
     # ======================================
@@ -96,6 +135,7 @@ try:
     )
 
     total_orders.show()
+
 
     # ======================================
     # 7. ANALISIS 2: PERMINTAAN PER MINGGU
@@ -114,6 +154,7 @@ try:
     )
 
     weekly_demand.show(20, truncate=False)
+
 
     # ======================================
     # 8. ANALISIS 3: KATEGORI MAKANAN
@@ -134,6 +175,7 @@ try:
 
     category_demand.show(20, truncate=False)
 
+
     # ======================================
     # 9. ANALISIS 4: PERMINTAAN PER CUISINE
     # ======================================
@@ -151,6 +193,7 @@ try:
     )
 
     cuisine_demand.show(20, truncate=False)
+
 
     # ======================================
     # 10. ANALISIS 5: PERMINTAAN PER CENTER
@@ -172,5 +215,7 @@ try:
 
     print("\n========== ANALISIS SELESAI ==========")
 
+
 finally:
     spark.stop()
+    print("\nSparkSession dihentikan.")

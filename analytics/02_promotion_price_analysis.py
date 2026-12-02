@@ -1,5 +1,8 @@
 
+import os
 from pathlib import Path
+
+from dotenv import load_dotenv
 
 from pyspark.sql import SparkSession
 from pyspark.sql.functions import (
@@ -8,21 +11,49 @@ from pyspark.sql.functions import (
     avg,
     count,
     round,
-    desc,
     when
 )
 
 # ==========================================
-# 1. KONFIGURASI
+# 1. KONFIGURASI DATABASE
 # ==========================================
 
-DB_URL = "jdbc:postgresql://localhost:5432/food_analytics"
+BASE_DIR = Path(__file__).resolve().parents[1]
+
+# Membaca konfigurasi dari file .env
+load_dotenv(BASE_DIR / ".env")
+
+DB_HOST = os.getenv("DB_HOST", "localhost")
+DB_PORT = os.getenv("DB_PORT", "5432")
+DB_NAME = os.getenv("DB_NAME", "food_analytics")
+DB_USER = os.getenv("DB_USER", "postgres")
+DB_PASSWORD = os.getenv("DB_PASSWORD")
+
+if not DB_PASSWORD:
+    raise ValueError("DB_PASSWORD belum diatur di file .env")
+
+DB_URL = f"jdbc:postgresql://{DB_HOST}:{DB_PORT}/{DB_NAME}"
 
 DB_PROPERTIES = {
-    "user": "postgres",
-    "password": "Ramya_01",
+    "user": DB_USER,
+    "password": DB_PASSWORD,
     "driver": "org.postgresql.Driver"
 }
+
+# Lokasi JDBC Driver
+JDBC_JAR = BASE_DIR / "jars" / "postgresql-42.7.15.jar"
+
+if not JDBC_JAR.exists():
+    raise FileNotFoundError(
+        f"JDBC Driver tidak ditemukan: {JDBC_JAR}"
+    )
+
+# Mengatur classpath JDBC sebelum Spark dijalankan
+jar_path = str(JDBC_JAR.resolve())
+
+os.environ["PYSPARK_SUBMIT_ARGS"] = (
+    f'--driver-class-path "{jar_path}" pyspark-shell'
+)
 
 # ==========================================
 # 2. SPARK SESSION
