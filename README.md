@@ -70,7 +70,7 @@ The dashboard consists of four main sections:
 
 ### 1. Clone the repository
 ```bash
-git clone https://github.com/USERNAME/food-demand-inventory-analytics.git
+git clone https://github.com/gizzenn/food-demand-inventory-analytics.git
 cd food-demand-inventory-analytics
 ```
 
