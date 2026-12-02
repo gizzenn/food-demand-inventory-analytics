@@ -1,0 +1,17 @@
+.venv/
+.vscode/
+__pycache__/
+*.pyc
+
+.env
+*.log
+logs/
+
+raw/
+processed/
+
+.streamlit/secrets.toml
+.DS_Store
+Thumbs.db
+# Local SQL session files
+*.session.sql
